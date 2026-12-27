@@ -27,4 +27,37 @@ internal static class AuthRequestExtensions
         });
         return app;
     }
+
+
+public static WebApplication UseProductionAuthRequestPolicy(
+    this WebApplication app, Uri origin)
+{
+    app.Use(async (context, next) =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api/auth") ||
+            context.Request.Path.StartsWithSegments("/api/music"))
+        {
+            context.Response.Headers.CacheControl = "no-store";
+
+            var host = context.Request.Host;
+            var port = host.Port ?? 443;
+
+            if (!context.Request.IsHttps ||
+                !string.Equals(
+                    host.Host,
+                    origin.Host,
+                    StringComparison.OrdinalIgnoreCase) ||
+                port != origin.Port)
+            {
+                context.Response.StatusCode = 400;
+                return;
+            }
+        }
+
+        await next();
+    });
+
+    return app;
+}
+
 }

@@ -28,7 +28,9 @@ export function useSpotifyAccount() {
         new URLSearchParams(window.location.search).get("spotify") ?? ""
       ] ?? "",
   );
-  const wrongHost = window.location.hostname !== "127.0.0.1";
+  const wrongHost =
+    import.meta.env.DEV &&
+    window.location.hostname !== "127.0.0.1";
 
   useEffect(() => {
     if (wrongHost) return;

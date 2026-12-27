@@ -17,6 +17,22 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install frontend dependencies
+        run: npm ci
+        working-directory: frontend
+
+      - name: Lint frontend
+        run: npm run lint
+        working-directory: frontend
+
+      - name: Build frontend
+        run: npm run build
+        working-directory: frontend
 
       - name: Set up .NET Core
         uses: actions/setup-dotnet@v4
@@ -27,10 +43,15 @@ jobs:
         run: dotnet build backend/TrackFlow.slnx --configuration Release
 
       - name: Run automated tests
-        run: dotnet test backend/TrackFlow.slnx --configuration Release --no-build 
+        run: dotnet test backend/TrackFlow.slnx --configuration Release --no-build
 
       - name: dotnet publish
         run: dotnet publish backend/TrackFlow.Api/TrackFlow.Api.csproj -c Release -o ${{env.DOTNET_ROOT}}/myapp
+
+      - name: Copy frontend to published app
+        run: |
+          mkdir -p "${{ env.DOTNET_ROOT }}/myapp/wwwroot"
+          cp -R frontend/dist/. "${{ env.DOTNET_ROOT }}/myapp/wwwroot/"
 
       - name: Upload artifact for deployment job
         uses: actions/upload-artifact@v4
@@ -65,4 +86,3 @@ jobs:
           app-name: 'trackflow-api-dev'
           slot-name: 'Production'
           package: .
-          

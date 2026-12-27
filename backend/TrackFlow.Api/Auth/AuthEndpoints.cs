@@ -9,8 +9,11 @@ namespace TrackFlow.Api.Auth;
 
 internal static class AuthEndpoints
 {
-    public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder endpoints)
+public static IEndpointRouteBuilder MapAuthEndpoints(
+    this IEndpointRouteBuilder endpoints, Uri origin)
     {
+        var frontendUrl = origin.GetLeftPart(UriPartial.Authority);
+
         endpoints.MapGet("/api/auth/status", (HttpContext context, IAntiforgery antiforgery, SpotifyOptions spotify) =>
         {
             var signedIn = context.User.Identity?.IsAuthenticated == true;
@@ -21,10 +24,10 @@ internal static class AuthEndpoints
                 signedIn ? context.User.FindFirstValue(ClaimTypes.NameIdentifier) : null));
         });
         endpoints.MapGet("/api/auth/spotify/login", (SpotifyOptions spotify) => spotify.IsConfigured
-            ? Results.Challenge(new AuthenticationProperties { RedirectUri = LocalDevelopment.FrontendUrl + "/?spotify=connected" }, ["Spotify"])
-            : Results.Redirect(LocalDevelopment.FrontendUrl + "/?spotify=not-configured"));
+            ? Results.Challenge(new AuthenticationProperties { RedirectUri = frontendUrl + "/?spotify=connected" }, ["Spotify"])
+            : Results.Redirect(frontendUrl + "/?spotify=not-configured"));
         // OAuth middleware handles the callback when configured. Otherwise give a safe setup error.
-        endpoints.MapGet("/api/auth/spotify/callback", () => Results.Redirect(LocalDevelopment.FrontendUrl + "/?spotify=not-configured"));
+        endpoints.MapGet("/api/auth/spotify/callback", () => Results.Redirect(frontendUrl + "/?spotify=not-configured"));
         endpoints.MapPost("/api/auth/logout", async (HttpContext context, IAntiforgery antiforgery, SpotifySessionStore sessions) =>
         {
             try { await antiforgery.ValidateRequestAsync(context); }

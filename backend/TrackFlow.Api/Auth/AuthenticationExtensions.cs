@@ -9,15 +9,24 @@ namespace TrackFlow.Api.Auth;
 internal static class AuthenticationExtensions
 {
     public static IServiceCollection AddTrackFlowAuthentication(
-        this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
+        this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment, Uri origin)
     {
+
+        var frontendUrl = origin.GetLeftPart(UriPartial.Authority);
         var spotify = configuration.GetSection("Spotify").Get<SpotifyOptions>() ?? new();
         services.AddSingleton(spotify);
         services.AddMemoryCache();
         services.AddSingleton<SpotifySessionStore>();
         services.AddSingleton<SpotifyClient>();
         services.AddSingleton<SpotifyMusic>();
-        services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");
+        services.AddAntiforgery(options =>
+{
+    options.HeaderName = "X-CSRF-TOKEN";
+
+    options.Cookie.SecurePolicy = environment.IsDevelopment()
+        ? CookieSecurePolicy.SameAsRequest
+        : CookieSecurePolicy.Always;
+});
         var auth = services.AddAuthentication(options =>
         {
             options.DefaultScheme = CookieAuthenticationDefaults.AuthenticationScheme;
@@ -82,7 +91,7 @@ internal static class AuthenticationExtensions
                 {
                     // Never echo tokens, authorization codes, or provider exceptions into the UI or logs.
                     context.HandleResponse();
-                    context.Response.Redirect(LocalDevelopment.FrontendUrl + "/?spotify=failed");
+                    context.Response.Redirect(frontendUrl + "/?spotify=failed");
                     return Task.CompletedTask;
                 };
             });
